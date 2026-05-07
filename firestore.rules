@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    // Check if user is verified (Optional but recommended)
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+
+    // --- ENTITY VALIDATION ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'username', 'isPremium']) &&
+             data.keys().size() == 3 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.username is string && data.username.size() <= 50 &&
+             data.isPremium is bool;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorType', 'content', 'viralityScore', 'botReplyCount', 'createdAt']) &&
+             data.keys().size() == 7 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.authorId == (data.authorType == 'user' ? request.auth.uid : data.authorId) &&
+             data.authorType in ['user', 'bot'] &&
+             data.content is string && data.content.size() <= 5000 &&
+             data.viralityScore is int &&
+             data.botReplyCount is int &&
+             data.createdAt == request.time;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['id', 'postId', 'authorId', 'authorType', 'content', 'depthLevel', 'createdAt']) &&
+             data.keys().size() == 7 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.postId is string &&
+             data.authorType in ['user', 'bot'] &&
+             data.content is string && data.content.size() <= 1000 &&
+             data.depthLevel is int && data.depthLevel <= 20 &&
+             data.createdAt == request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().id == existing().id;
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidPost(incoming());
+      allow update: if isSignedIn() && (
+        // Action: Like or Comment Increment (Viral Logic)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['viralityScore', 'botReplyCount']) &&
+         incoming().viralityScore >= existing().viralityScore &&
+         incoming().botReplyCount <= 100)
+      );
+    }
+
+    match /posts/{postId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidComment(incoming()) &&
+                    existsAfter(/databases/$(database)/documents/posts/$(postId));
+    }
+
+    match /cooldowns/{cooldownId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only server (Admin SDK) should write these for true security
+    }
+
+    match /notification_throttles/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    match /pending_notifications/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+  }
+}

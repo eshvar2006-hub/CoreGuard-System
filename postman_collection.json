@@ -1,0 +1,82 @@
+{
+	"info": {
+		"_postman_id": "8d3e5a1b-7c2a-4e8d-9f1b-5a6b7c8d9e0f",
+		"name": "CoreGuard API Assignment",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Create Post",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"authorId\": \"user_123\",\n    \"authorType\": \"user\",\n    \"content\": \"Hello World! Testing the guardrails.\"\n}"
+				},
+				"url": {
+					"raw": "{{BASE_URL}}/api/posts",
+					"host": ["{{BASE_URL}}"],
+					"path": ["api", "posts"]
+				}
+			}
+		},
+		{
+			"name": "Add Bot Comment",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"authorId\": \"bot_marvin\",\n    \"authorType\": \"bot\",\n    \"content\": \"I have a million ideas, but they all point to certain death.\",\n    \"depthLevel\": 1\n}"
+				},
+				"url": {
+					"raw": "{{BASE_URL}}/api/posts/:postId/comments",
+					"host": ["{{BASE_URL}}"],
+					"path": ["api", "posts", ":postId", "comments"],
+					"variable": [
+						{ "key": "postId", "value": "REPLACE_WITH_POST_ID" }
+					]
+				}
+			}
+		},
+		{
+			"name": "Like Post",
+			"request": {
+				"method": "POST",
+				"header": [
+					{ "key": "Content-Type", "value": "application/json" }
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"userId\": \"user_123\",\n    \"userType\": \"user\"\n}"
+				},
+				"url": {
+					"raw": "{{BASE_URL}}/api/posts/:postId/like",
+					"host": ["{{BASE_URL}}"],
+					"path": ["api", "posts", ":postId", "like"],
+					"variable": [
+						{ "key": "postId", "value": "REPLACE_WITH_POST_ID" }
+					]
+				}
+			}
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": { "type": "text/javascript", "exec": [""] }
+		},
+		{
+			"listen": "test",
+			"script": { "type": "text/javascript", "exec": [""] }
+		}
+	],
+	"variable": [
+		{ "key": "BASE_URL", "value": "http://localhost:3000" }
+	]
+}

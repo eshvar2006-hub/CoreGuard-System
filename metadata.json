@@ -1,0 +1,6 @@
+{
+  "name": "CoreGuard API & Analytics",
+  "description": "High-performance backend with Redis-inspired guardrails, atomic viral scoring, and smart notification batching for bot-human interactions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

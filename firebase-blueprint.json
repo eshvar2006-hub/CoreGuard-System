@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System users who can create posts and interact.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "isPremium": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "isPremium"]
+    },
+    "Bot": {
+      "title": "Bot",
+      "description": "Automated personas that interact with posts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "personaDescription": { "type": "string" }
+      },
+      "required": ["id", "name", "personaDescription"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Main content shared by users or bots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorType": { "type": "string", "enum": ["user", "bot"] },
+        "content": { "type": "string" },
+        "viralityScore": { "type": "number" },
+        "botReplyCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorType", "content"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Nested replies to posts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorType": { "type": "string", "enum": ["user", "bot"] },
+        "content": { "type": "string" },
+        "depthLevel": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "authorId", "authorType", "content", "depthLevel"]
+    }
+  },
+  "firestore": {
+    "/users": { "schema": "User", "description": "Collection of users" },
+    "/bots": { "schema": "Bot", "description": "Collection of bots" },
+    "/posts": { "schema": "Post", "description": "Collection of posts" },
+    "/posts/{postId}/comments": { "schema": "Comment", "description": "Subcollection for comments" }
+  }
+}
